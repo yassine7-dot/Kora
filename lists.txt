@@ -1,0 +1,6 @@
+# حط هنا روابط لوائح M3U، كل رابط فسطر.
+# اكتب قبل الرابط: أفلام / مسلسلات / كرتون (إلا ما كتبتي والو كيتحسب أفلام)
+# مثال:
+# أفلام https://example.com/movies.m3u
+# مسلسلات https://example.com/series.m3u
+# كرتون https://example.com/cartoons.m3u
