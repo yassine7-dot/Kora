@@ -1,0 +1,41 @@
+{
+  "name": "أفلام مجانية ومفتوحة",
+  "movies": [
+    {
+      "title": "Big Buck Bunny",
+      "year": "2008",
+      "rating": "6.4",
+      "category": "أفلام مفتوحة (Blender)",
+      "poster": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/BigBuckBunny.jpg",
+      "plot": "أرنب كبير ومسالم كيقرر ينتقم بطريقة مضحكة من ثلاثة ديال الحيوانات اللي كيتعداو عليه.",
+      "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4"
+    },
+    {
+      "title": "Elephants Dream",
+      "year": "2006",
+      "rating": "5.8",
+      "category": "أفلام مفتوحة (Blender)",
+      "poster": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/ElephantsDream.jpg",
+      "plot": "أول فيلم مفتوح المصدر من Blender: جوج رجال فعالم ميكانيكي غريب.",
+      "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4"
+    },
+    {
+      "title": "Sintel",
+      "year": "2010",
+      "rating": "7.4",
+      "category": "أفلام مفتوحة (Blender)",
+      "poster": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/Sintel.jpg",
+      "plot": "بنت كتقلب على تنين صغير كانت كتربيه، فرحلة طويلة وخطيرة.",
+      "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4"
+    },
+    {
+      "title": "Tears of Steel",
+      "year": "2012",
+      "rating": "6.0",
+      "category": "أفلام مفتوحة (Blender)",
+      "poster": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/images/TearsOfSteel.jpg",
+      "plot": "فيلم خيال علمي قصير: مجموعة ديال العلماء كيحاولو ينقذو العالم من الروبوتات فأمستردام.",
+      "url": "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4"
+    }
+  ]
+}
