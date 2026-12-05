@@ -15,7 +15,7 @@ jobs:
           node-version: '20'
       - run: node maktaba/fetch-books.js
         env:
-          AR_ONLY: "1"
+          AR_ONLY: ""
       - run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

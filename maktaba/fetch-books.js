@@ -36,13 +36,33 @@ async function english() {
             await sleep(400);
           } catch (e) { console.log('en fail', id, e.message); continue; }
         }
-        entry.size = fs.statSync(f).size; cat.push(entry);
+        entry.size = fs.statSync(f).size;
+        entry.desc = ((b.summaries || [])[0] || '').replace(/\s*\(This is an automatically generated summary\.\)\s*/i, '').trim();
+        const cf = path.join(DIR, 'covers', id + '.jpg');
+        if (!fs.existsSync(cf)) { try { const r = await get(`https://www.gutenberg.org/cache/epub/${b.id}/pg${b.id}.cover.medium.jpg`); if (r.ok) { const tmp = '/tmp/' + id + '.jpg'; fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer())); shrink(tmp, cf); } } catch (e) {} }
+        if (fs.existsSync(cf)) entry.cover = 'books/covers/' + id + '.jpg';
+        cat.push(entry);
       }
     }
   }
 }
 
 const { execSync } = require('child_process');
+fs.mkdirSync(path.join(DIR, 'covers'), { recursive: true });
+const sh = c => { try { return execSync(c, { maxBuffer: 5e7, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return ''; } };
+function shrink(src, dst) { sh(`convert "${src}" -resize 420x630^ -gravity center -extent 420x630 -quality 82 "${dst}"`); if (!fs.existsSync(dst) || !fs.statSync(dst).size) fs.copyFileSync(src, dst); }
+function epubCover(epub, id) {
+  const out = path.join(DIR, 'covers', id + '.jpg'); if (fs.existsSync(out)) return 'books/covers/' + id + '.jpg';
+  const list = sh(`unzip -Z1 "${epub}"`).split('\n');
+  const opfN = list.find(n => n.endsWith('.opf')); if (!opfN) return '';
+  const opf = sh(`unzip -p "${epub}" "${opfN}"`), base = opfN.includes('/') ? opfN.replace(/[^/]+$/, '') : '';
+  let href = (opf.match(/<item[^>]*properties="[^"]*cover-image[^"]*"[^>]*>/) || [''])[0].match(/href="([^"]+)"/)?.[1];
+  if (!href) { const cid = (opf.match(/<meta[^>]*name="cover"[^>]*content="([^"]+)"/) || [])[1]; if (cid) href = (opf.match(new RegExp(`<item[^>]*id="${cid}"[^>]*>`)) || [''])[0].match(/href="([^"]+)"/)?.[1]; }
+  if (!href) href = list.find(n => /cover.*\.(jpe?g|png)$/i.test(n)); else href = base + href;
+  if (!href) return '';
+  const tmp = path.join('/tmp', id + path.extname(href)); fs.writeFileSync(tmp, execSync(`unzip -p "${epub}" "${decodeURIComponent(href)}"`, { maxBuffer: 5e7 }));
+  shrink(tmp, out); return fs.existsSync(out) ? 'books/covers/' + id + '.jpg' : '';
+}
 const nrm = t => String(t || '').replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
 function epubTitle(f) { try { const x = execSync(`unzip -p "${f}" '*.opf'`, { maxBuffer: 1e7 }).toString(); return ((x.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/) || [])[1] || '').trim(); } catch (e) { return ''; } }
 async function arabic() {
@@ -50,7 +70,11 @@ async function arabic() {
   for (const o of old) if (o.lang === 'ar' && !o.ok) { try { fs.unlinkSync(path.join(__dirname, o.file)); } catch (e) {} }
   for (const b of AR) {
     const prev = old.find(x => x.lang === 'ar' && x.ok && x.title === b.t);
-    if (prev && fs.existsSync(path.join(__dirname, prev.file))) { cat.push({ ...prev, author: b.a, cat: b.c }); continue; }
+    if (prev && fs.existsSync(path.join(__dirname, prev.file))) {
+      const e = { ...prev, author: b.a, cat: b.c };
+      try { e.cover = epubCover(path.join(__dirname, prev.file), prev.id); } catch (er) {}
+      if (!e.desc) { try { const pg = await (await get(prev.url)).text(); e.desc = ((pg.match(/<meta[^>]*name="description"[^>]*content="([^"]+)"/) || [])[1] || '').trim(); } catch (er) {} }
+      cat.push(e); continue; }
     try {
       const sr = await (await get(`https://www.hindawi.org/search/keyword/${encodeURIComponent(b.t)}/`)).text();
       const ids = [...new Set([...sr.matchAll(/\/books\/(\d{4,})/g)].map(m => m[1]))];
@@ -64,7 +88,9 @@ async function arabic() {
         fs.writeFileSync(fp, Buffer.from(await r.arrayBuffer()));
         const real = epubTitle(fp);
         if (nrm(real) !== nrm(b.t)) { console.log('  skip', bid, real); fs.unlinkSync(fp); await sleep(300); continue; }
-        cat.push({ id, title: b.t, author: b.a, lang: 'ar', cat: b.c, file, src: 'مؤسسة هنداوي', url: `https://www.hindawi.org/books/${bid}/`, size: fs.statSync(fp).size, ok: 1 });
+        let cover = ''; try { cover = epubCover(fp, id); } catch (er) {}
+        const desc = ((page.match(/<meta[^>]*name="description"[^>]*content="([^"]+)"/) || [])[1] || '').trim();
+        cat.push({ id, title: b.t, author: b.a, lang: 'ar', cat: b.c, file, cover, desc, src: 'مؤسسة هنداوي', url: `https://www.hindawi.org/books/${bid}/`, size: fs.statSync(fp).size, ok: 1 });
         console.log('ar ok', b.t, bid); done = true; break;
       }
       if (!done) console.log('ar NOT FOUND', b.t);
