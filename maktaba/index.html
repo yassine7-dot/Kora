@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f2a36">
+<title>مكتبتي — قارئ مريح</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;800&family=Literata:opsz,wght@7..72,400;7..72,600&family=Noto+Naskh+Arabic:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, unhurried, a reading lamp at night
+   IDEA: a personal bookshelf and an open book — spines on a wooden shelf, then a single calm page
+   PICTURE: the shelf of book spines on the library screen; the page itself in the reader
+   COLOUR and TYPE: ink-blue night, warm paper, walnut shelf, one amber accent; Literata / Amiri for reading, Cairo for the interface
+   LAYOUT: top bar with three tabs (المكتبة الإنجليزية، مكتبة هنداوي، كتبي); full-screen reader with a docked listen bar */
+:root{color-scheme:light dark;--bg:light-dark(#f4efe6,#12171d);--card:light-dark(#fffdf8,#1a2129);--ink:light-dark(#1d1a16,#ece6da);--mut:light-dark(#6e665a,#9aa3ad);--navy:#1f2a36;--amber:#d99a2b;--wood:#6b4426;--line:light-dark(#0000001a,#ffffff1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Cairo,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--navy);color:#efe8da;padding:14px max(4vw,14px) 0}
+.tw{max-width:1180px;margin:auto}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font:700 clamp(28px,4vw,40px)/1.05 Amiri,serif;margin:0}
+.brand small{display:block;font:600 13px Cairo;color:#e9c27a}
+.goal{margin-inline-start:auto;text-align:center;font-size:13px;line-height:1.2}
+.goal b{display:block;font-size:20px;color:#e9c27a}
+nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
+nav button{border:0;background:none;color:#cfd6de;padding:10px 16px;min-height:46px;border-radius:12px 12px 0 0;font-weight:800;white-space:nowrap;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--ink)}
+main{max-width:1180px;margin:auto;padding:18px max(4vw,14px) 40px}
+.view{display:none}.view.on{display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{border:0;border-radius:12px;padding:10px 16px;min-height:46px;font-weight:800;background:var(--navy);color:#fff;cursor:pointer}
+.btn.a{background:var(--amber);color:#1d1a16}.btn.l{background:transparent;border:1px solid var(--line);color:var(--ink)}
+input[type=search]{flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:46px;font-size:16px}
+.note{font-size:13px;color:var(--mut)}
+.msg{padding:30px 10px;text-align:center;color:var(--mut)}
+</style>
+<header class="top"><div class="tw">
+  <div class="brand">
+    <svg width="44" height="44" viewBox="0 0 48 48" aria-hidden="true"><rect x="3" y="3" width="42" height="42" rx="11" fill="#2c3b4b"/><rect x="11" y="12" width="7" height="25" rx="1.5" fill="#d99a2b"/><rect x="20" y="9" width="7" height="28" rx="1.5" fill="#e9dfcb"/><rect x="29.5" y="13" width="7" height="24" rx="1.5" fill="#9a5b34" transform="rotate(8 33 25)"/><rect x="8" y="37" width="32" height="3" rx="1.5" fill="#6b4426"/></svg>
+    <div><h1>مكتبتي</h1><small>اقرأ واستمع براحة · عربي و English</small></div>
+    <div class="goal"><b id="gToday">0</b>دقيقة اليوم · 🔥 <span id="gStreak">0</span></div>
+  </div>
+  <nav id="nav"><button data-v="en" class="on">المكتبة الإنجليزية</button><button data-v="ar">مكتبة هنداوي</button><button data-v="mine">كتبي</button></nav>
+</div></header>
+
+<main>
+<!-- ============ الرفّ ============ -->
+<style>
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 16px;padding:10px 0 20px;position:relative}
+.bk{border:0;background:none;padding:0;text-align:start;cursor:pointer;color:inherit;text-decoration:none;display:block}
+.cov{aspect-ratio:2/3;border-radius:4px 10px 10px 4px;position:relative;overflow:hidden;box-shadow:inset 8px 0 0 #00000030,inset 9px 0 0 #ffffff22,0 12px 18px -8px #0008;display:flex;flex-direction:column;justify-content:space-between;padding:14px 12px 12px 18px;color:#fff;transition:transform .2s}
+.bk:hover .cov{transform:translateY(-4px) rotate(-1deg)}
+.cov b{font:700 17px/1.25 Literata,Amiri,serif;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.cov i{font:600 12px Cairo;font-style:normal;opacity:.85}
+.cov::after{content:"";position:absolute;inset:auto 0 0 0;height:4px;background:#ffffff44;width:var(--p,0%)}
+.bk .m{font-size:13px;color:var(--mut);margin-top:6px;display:block}
+.plank{height:12px;border-radius:3px;background:linear-gradient(var(--wood),#4a2e18);box-shadow:0 6px 10px -4px #0007;margin:-12px 0 18px}
+.dl{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:14px;display:grid;gap:4px}
+.dl a{color:var(--amber);font-weight:800}
+.imp{border:2px dashed var(--line);border-radius:16px;padding:22px;text-align:center;margin-bottom:16px;background:var(--card)}
+.imp.drag{border-color:var(--amber)}
+</style>
+<section class="view on" id="v-en">
+  <form class="row" id="sForm" style="margin-bottom:10px"><input type="search" id="sQ" placeholder="ابحث عن كتاب أو كاتب: Dickens, Sherlock, Austen…" enterkeyhint="search"><button class="btn">بحث</button></form>
+  <div class="row" id="cats" style="margin-bottom:6px"></div>
+  <div id="enShelf"></div>
+  <p class="note">آلاف الكتب الكلاسيكية المجانية (ملكية عامة) من Project Gutenberg.</p>
+</section>
+<section class="view" id="v-ar">
+  <p class="note" style="margin-top:0">مكتبة هنداوي تقدّم آلاف الكتب العربية مجانًا. اختر كتابًا، حمّله من موقع هنداوي بصيغة EPUB، ثم افتحه هنا من «كتبي» لتقرأه في القارئ المريح.</p>
+  <div id="arShelf"></div>
+</section>
+<section class="view" id="v-mine">
+  <label class="imp" id="drop"><b style="display:block;font-size:18px">＋ افتح كتابًا من جهازك</b><span class="note">EPUB · PDF · TXT — يبقى محفوظًا في هذا المتصفح</span><input type="file" id="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" hidden></label>
+  <div id="mineShelf"></div>
+</section>
+</main>
+
+<!-- ============ القارئ ============ -->
+<style>
+#reader{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;background:var(--rbg);color:var(--rink)}
+#reader.on{display:flex}
+#reader[data-t=paper]{--rbg:#fbf6ec;--rink:#2a241c;--rmut:#857a69;--hl:#f3d48a88}
+#reader[data-t=sepia]{--rbg:#f1e3c6;--rink:#3b2f20;--rmut:#7d6a4d;--hl:#e0b15f88}
+#reader[data-t=dusk]{--rbg:#2b2f36;--rink:#ddd6c8;--rmut:#9198a2;--hl:#d99a2b55}
+#reader[data-t=night]{--rbg:#000;--rink:#b9b2a5;--rmut:#6b6b6b;--hl:#d99a2b44}
+.rbar{display:flex;align-items:center;gap:8px;padding:8px max(3vw,10px);border-bottom:1px solid #8882}
+.rbar .ttl{flex:1;font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--rmut)}
+.ib{border:0;background:#8881;border-radius:12px;min-width:44px;min-height:44px;cursor:pointer;color:inherit;font-weight:800;padding:0 12px}
+.rscroll{flex:1;overflow-y:auto;scroll-behavior:smooth}
+.text{max-width:var(--mw,680px);margin:auto;padding:28px 20px 160px;font-family:var(--ff);font-size:var(--fs,20px);line-height:var(--lh,1.8)}
+.text p{margin:0 0 1em;text-align:justify;hyphens:auto}
+.text h2,.text h3{font-weight:700;line-height:1.3;margin:1.6em 0 .7em;text-align:center}
+.s{border-radius:4px;transition:background .25s}
+.s.now{background:var(--hl)}
+.prog{height:3px;background:#8882}.prog i{display:block;height:100%;width:0;background:var(--amber)}
+.listen{position:absolute;inset:auto 0 0 0;padding:10px max(3vw,10px) calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--rbg) 88%,#888);border-top:1px solid #8883;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.listen .play{background:var(--amber);color:#1d1a16;min-width:64px;font-size:20px}
+.listen select{background:#8881;border:0;border-radius:10px;min-height:44px;padding:0 8px;max-width:220px;color:inherit}
+.listen label{font-size:13px;color:var(--rmut);display:flex;align-items:center;gap:6px}
+.listen input[type=range]{width:110px;accent-color:var(--amber)}
+.panel{position:absolute;top:60px;inset-inline-end:max(3vw,10px);width:min(340px,calc(100vw - 20px));background:var(--rbg);color:var(--rink);border:1px solid #8884;border-radius:16px;padding:14px;box-shadow:0 20px 40px -10px #000a;display:none;gap:12px;z-index:2}
+.panel.on{display:grid}
+.panel h4{margin:0;font-size:13px;color:var(--rmut)}
+.opts{display:flex;gap:6px;flex-wrap:wrap}
+.opts button{flex:1;min-height:44px;border-radius:10px;border:1px solid #8884;background:none;color:inherit;cursor:pointer;font-weight:700}
+.opts button.on{border-color:var(--amber);box-shadow:inset 0 0 0 2px var(--amber)}
+.sw{width:100%;aspect-ratio:1.6;border-radius:8px}
+.toc{max-height:50vh;overflow:auto;display:grid;gap:2px}
+.toc button{text-align:start;border:0;background:none;color:inherit;padding:8px;border-radius:8px;cursor:pointer;min-height:40px}
+.toc button:hover{background:#8882}
+</style>
+<div id="reader" data-t="paper">
+  <div class="rbar"><button class="ib" id="rClose" aria-label="رجوع">→</button><span class="ttl" id="rTitle"></span><button class="ib" id="rToc">☰ الفهرس</button><button class="ib" id="rSet">Aa</button></div>
+  <div class="prog"><i id="rProg"></i></div>
+  <div class="rscroll" id="rScroll"><article class="text" id="rText"></article></div>
+  <div class="panel" id="pSet">
+    <h4>حجم الخط</h4><div class="opts"><button id="fsM">A−</button><button id="fsP">A＋</button></div>
+    <h4>المسافة بين الأسطر</h4><div class="opts" id="lhO"><button data-v="1.5">ضيّقة</button><button data-v="1.8">مريحة</button><button data-v="2.2">واسعة</button></div>
+    <h4>الخط</h4><div class="opts" id="ffO"><button data-v="serif">كتاب</button><button data-v="sans">بسيط</button></div>
+    <h4>عرض الصفحة</h4><div class="opts" id="mwO"><button data-v="560px">ضيّق</button><button data-v="680px">عادي</button><button data-v="860px">عريض</button></div>
+    <h4>الإضاءة</h4><div class="opts" id="thO"><button data-v="paper"><span class="sw" style="display:block;background:#fbf6ec"></span>ورق</button><button data-v="sepia"><span class="sw" style="display:block;background:#f1e3c6"></span>دافئ</button><button data-v="dusk"><span class="sw" style="display:block;background:#2b2f36"></span>مساء</button><button data-v="night"><span class="sw" style="display:block;background:#000"></span>ليل</button></div>
+  </div>
+  <div class="panel" id="pToc"><h4>الفهرس</h4><div class="toc" id="tocL"></div></div>
+  <div class="listen">
+    <button class="ib" id="lBack" aria-label="الجملة السابقة">⏮</button>
+    <button class="ib play" id="lPlay" aria-label="استمع">▶</button>
+    <button class="ib" id="lFwd" aria-label="الجملة التالية">⏭</button>
+    <select id="lVoice" aria-label="الصوت"></select>
+    <label>السرعة <input type="range" id="lRate" min="0.6" max="1.5" step="0.05" value="0.9"><span id="lRateV">0.9</span></label>
+    <select id="lSleep" aria-label="مؤقت النوم"><option value="0">بدون مؤقت</option><option value="15">إيقاف بعد 15 د</option><option value="30">إيقاف بعد 30 د</option><option value="60">إيقاف بعد ساعة</option></select>
+  </div>
+</div>
+
+<footer style="text-align:center;font-size:13px;color:var(--mut);padding:0 0 24px">POWERED BY YASSINE BIYI</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get(k,d){try{const v=localStorage.getItem('mk_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('mk_'+k,JSON.stringify(v))}catch(e){}}};
+/* ---- IndexedDB للكتب ---- */
+let dbP=null;function db(){return dbP||(dbP=new Promise((ok,no)=>{try{const r=indexedDB.open('maktaba',1);r.onupgradeneeded=()=>r.result.createObjectStore('books',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}}))}
+async function dbPut(b){try{const d=await db();return new Promise(ok=>{const t=d.transaction('books','readwrite');t.objectStore('books').put(b);t.oncomplete=ok;t.onerror=ok})}catch(e){}}
+async function dbAll(){try{const d=await db();return new Promise(ok=>{const r=d.transaction('books').objectStore('books').getAll();r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>ok([])})}catch(e){return[]}}
+async function dbGet(id){try{const d=await db();return new Promise(ok=>{const r=d.transaction('books').objectStore('books').get(id);r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)})}catch(e){return null}}
+async function dbDel(id){try{const d=await db();d.transaction('books','readwrite').objectStore('books').delete(id)}catch(e){}}
+
+const PAL=[['#2c4a6b','#1b2f45'],['#7a2e2e','#4d1a1a'],['#2f5d4a','#1b3b2e'],['#6b5a2c','#423716'],['#4b3a6b','#2c2145'],['#8a4b23','#55290f'],['#2d5f6b','#173a42'],['#5a2f4f','#361a2f']];
+const hash=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)};
+const prog=id=>{const p=LS.get('pos',{})[id];return p&&p.n?Math.round(100*p.i/p.n):0};
+function cover(t,a,id){const c=PAL[hash(t)%PAL.length];return `<span class="cov" style="background:linear-gradient(160deg,${c[0]},${c[1]});--p:${prog(id)}%"><b>${esc(t)}</b><i>${esc(a)}</i></span>`}
+function shelf(items){if(!items.length)return '';let h='';for(let i=0;i<items.length;i+=6){h+=`<div class="shelf">${items.slice(i,i+6).join('')}</div><div class="plank"></div>`}return h}
+
+/* ---- الوقت والسلسلة ---- */
+const dkey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+function addMin(m){const st=LS.get('time',{});st[dkey()]=(st[dkey()]||0)+m;LS.set('time',st);showGoal()}
+function showGoal(){const st=LS.get('time',{});$('gToday').textContent=Math.floor(st[dkey()]||0);let n=0;const d=new Date();if(!(st[dkey()]>=1))d.setDate(d.getDate()-1);
+  while(true){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if((st[k]||0)>=1){n++;d.setDate(d.getDate()-1)}else break}$('gStreak').textContent=n}
+
+/* ---- التبويبات ---- */
+function go(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='mine')mine();if(v==='ar')arRender();history.replaceState(null,'','#'+v)}
+$('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+
+/* ---- المكتبة الإنجليزية (Gutendex) ---- */
+const CATS=[['popular','الأكثر قراءة',''],['adv','مغامرات','topic=adventure'],['mys','بوليسي','topic=detective'],['love','حب','topic=love'],['sci','خيال علمي','topic=science fiction'],['kids','أطفال','topic=children'],['phil','فلسفة','topic=philosophy']];
+$('cats').innerHTML=CATS.map((c,i)=>`<button class="btn ${i?'l':''}" data-c="${i}">${c[1]}</button>`).join('');
+$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('l',x!==b));enLoad(CATS[+b.dataset.c][2])};
+$('sForm').onsubmit=e=>{e.preventDefault();const q=$('sQ').value.trim();if(q)enLoad('search='+encodeURIComponent(q))};
+let EN=[];
+async function enLoad(q){$('enShelf').innerHTML='<div class="msg">جارٍ التحميل…</div>';
+  try{const r=await fetch('https://gutendex.com/books/?languages=en&'+(q||'sort=popular'));const d=await r.json();EN=d.results||[];
+    if(!EN.length){$('enShelf').innerHTML='<div class="msg">ما لقينا حتى كتاب. جرّب كلمة أخرى.</div>';return}
+    $('enShelf').innerHTML=shelf(EN.map((b,i)=>{const a=(b.authors[0]||{}).name||'';const id='g'+b.id;return `<button class="bk" data-i="${i}">${cover(b.title,a.split(',').reverse().join(' ').trim(),id)}<span class="m">${esc(a.split(',')[0])} · ${prog(id)?prog(id)+'%':'جديد'}</span></button>`}))}
+  catch(e){$('enShelf').innerHTML='<div class="msg">تعذّر الاتصال بالمكتبة. تحقق من الإنترنت.<br><span class="note">ملاحظة: داخل صفحات Claude تُمنع الاتصالات الخارجية؛ افتح التطبيق من رابط GitHub Pages.</span></div>'}}
+$('enShelf').onclick=async e=>{const b=e.target.closest('.bk');if(!b)return;const g=EN[+b.dataset.i];const id='g'+g.id;
+  const have=await dbGet(id);if(have)return openBook(have);
+  const f=g.formats;const u=f['text/plain; charset=utf-8']||f['text/plain; charset=us-ascii']||f['text/plain'];
+  $('enShelf').insertAdjacentHTML('afterbegin','<div class="msg" id="enL">جارٍ تحميل الكتاب…</div>');
+  try{const r=await fetch(u.replace('http://','https://'));let t=await r.text();
+    const s=t.search(/\*\*\* ?START OF (THE|THIS) PROJECT GUTENBERG[^\n]*\n/i);if(s>=0)t=t.slice(t.indexOf('\n',s)+1);const en=t.search(/\*\*\* ?END OF (THE|THIS) PROJECT GUTENBERG/i);if(en>0)t=t.slice(0,en);
+    const bk={id,title:g.title,author:((g.authors[0]||{}).name||''),lang:'en',blocks:txtBlocks(t),added:Date.now()};await dbPut(bk);$('enL')?.remove();openBook(bk)}
+  catch(er){$('enL').innerHTML=`تعذّر تحميل النص مباشرة. <a href="https://www.gutenberg.org/ebooks/${g.id}" target="_blank" rel="noopener">حمّله من Gutenberg</a> بصيغة EPUB ثم افتحه من «كتبي».`}};
+
+/* ---- مكتبة هنداوي (قائمة مختارة) ---- */
+const AR=[['الأيام','طه حسين'],['النظرات','مصطفى لطفي المنفلوطي'],['العبرات','مصطفى لطفي المنفلوطي'],['النبي','جبران خليل جبران'],['الأجنحة المتكسرة','جبران خليل جبران'],['عبقرية محمد','عباس محمود العقاد'],['عبقرية عمر','عباس محمود العقاد'],['حديث عيسى بن هشام','محمد المويلحي'],['زينب','محمد حسين هيكل'],['مقدمة ابن خلدون','ابن خلدون'],['كليلة ودمنة','ابن المقفع'],['رحلة ابن بطوطة','ابن بطوطة'],['البخلاء','الجاحظ'],['حي بن يقظان','ابن طفيل'],['ماجدولين','مصطفى لطفي المنفلوطي'],['دعاء الكروان','طه حسين']];
+function arRender(){$('arShelf').innerHTML=shelf(AR.map(([t,a])=>`<a class="bk" href="https://www.hindawi.org/search/keyword/${encodeURIComponent(t)}/" target="_blank" rel="noopener">${cover(t,a,'x')}<span class="m">${esc(a)} · حمّل من هنداوي ↗</span></a>`))+
+  `<div class="dl"><b>كيف أقرأ كتاب هنداوي هنا؟</b><span class="note">١) افتح الكتاب في موقع هنداوي ٢) اضغط «تحميل» واختر EPUB ٣) ارجع لـ«كتبي» واضغط «افتح كتابًا من جهازك». يُحفظ الكتاب ومكانك فيه.</span><a href="https://www.hindawi.org/books/" target="_blank" rel="noopener">تصفّح كل كتب هنداوي ↗</a></div>`}
+
+/* ---- كتبي + الاستيراد ---- */
+async function mine(){const all=(await dbAll()).sort((a,b)=>(LS.get('pos',{})[b.id]?.t||b.added)-(LS.get('pos',{})[a.id]?.t||a.added));
+  $('mineShelf').innerHTML=all.length?shelf(all.map(b=>`<div><button class="bk" data-id="${esc(b.id)}">${cover(b.title,b.author,b.id)}</button><span class="m">${prog(b.id)}% · <button class="ib" style="min-height:32px;min-width:32px;background:none;color:var(--mut)" data-del="${esc(b.id)}" aria-label="حذف">🗑</button></span></div>`)):'<div class="msg">رفّك فارغ. افتح كتابًا من جهازك أو اختر من المكتبة الإنجليزية.</div>'}
+$('mineShelf').onclick=async e=>{const d=e.target.closest('[data-del]');if(d){if(d.dataset.sure){await dbDel(d.dataset.del);mine()}else{d.dataset.sure=1;d.textContent='تأكيد الحذف؟'}return}const b=e.target.closest('.bk');if(b){const bk=await dbGet(b.dataset.id);bk&&openBook(bk)}};
+$('file').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.value=''};
+const drop=$('drop');['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('drag')));drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&importFile(f)});
+function txtBlocks(t){return t.replace(/\r/g,'').split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean).map(p=>{const h=p.length<70&&/^(chapter|book|part|الفصل|الباب|الجزء|[IVXLC]+\.?$)/i.test(p);return {h:h?2:0,t:p}})}
+const isAr=s=>(s.match(/[\u0600-\u06FF]/g)||[]).length>(s.match(/[A-Za-z]/g)||[]).length;
+async function importFile(f){$('mineShelf').innerHTML='<div class="msg">جارٍ فتح الكتاب…</div>';
+  try{let blocks=[],title=f.name.replace(/\.[^.]+$/,''),author='';const ext=f.name.split('.').pop().toLowerCase();
+    if(ext==='txt')blocks=txtBlocks(await f.text());
+    else if(ext==='pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';
+      for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let last=null;c.items.forEach(it=>{if(last!==null&&Math.abs(it.transform[5]-last)>(it.height||10)*1.6)t+='\n\n';else if(last!==null&&Math.abs(it.transform[5]-last)>1)t+=' ';t+=it.str;last=it.transform[5]});t+='\n\n'}
+      blocks=txtBlocks(t)}
+    else{const z=await JSZip.loadAsync(await f.arrayBuffer());const cont=await z.file('META-INF/container.xml').async('text');const opfPath=cont.match(/full-path="([^"]+)"/)[1];const base=opfPath.includes('/')?opfPath.replace(/[^/]+$/,''):'';
+      const opf=new DOMParser().parseFromString(await z.file(opfPath).async('text'),'application/xml');title=opf.querySelector('title')?.textContent||title;author=opf.querySelector('creator')?.textContent||'';
+      const man={};opf.querySelectorAll('manifest item').forEach(i=>man[i.getAttribute('id')]=i.getAttribute('href'));
+      for(const r of opf.querySelectorAll('spine itemref')){const href=man[r.getAttribute('idref')];if(!href)continue;const zf=z.file(decodeURIComponent(base+href))||z.file(base+href);if(!zf)continue;
+        const doc=new DOMParser().parseFromString(await zf.async('text'),'text/html');doc.querySelectorAll('script,style').forEach(x=>x.remove());
+        if(!doc.body)continue;const els=doc.body.querySelectorAll('h1,h2,h3,p,li,blockquote');if(els.length)els.forEach(el=>{const t=el.textContent.replace(/\s+/g,' ').trim();if(t)blocks.push({h:/^H[123]$/.test(el.tagName)?2:0,t})});else blocks.push(...txtBlocks(doc.body.innerText||doc.body.textContent||''))}}
+    if(!blocks.length)throw new Error('empty');
+    const bk={id:'u'+hash(title+f.size),title,author,lang:isAr(blocks.slice(0,30).map(b=>b.t).join(' '))?'ar':'en',blocks,added:Date.now()};await dbPut(bk);openBook(bk)}
+  catch(er){$('mineShelf').innerHTML='<div class="msg">تعذّر فتح هذا الملف. جرّب EPUB أو TXT. (ملفات PDF المصوّرة لا تحتوي نصًا)</div>'}}
+
+/* ---- القارئ ---- */
+let B=null,S=[],si=0,set=LS.get('set',{fs:20,lh:'1.8',ff:'serif',mw:'680px',t:'paper'}),tStart=0;
+function applySet(){const r=$('reader'),ar=B&&B.lang==='ar';r.dataset.t=set.t;const tx=$('rText');tx.style.setProperty('--fs',set.fs+'px');tx.style.setProperty('--lh',set.lh);tx.style.setProperty('--mw',set.mw);
+  tx.style.setProperty('--ff',set.ff==='serif'?(ar?'Amiri,"Noto Naskh Arabic",serif':'Literata,Georgia,serif'):(ar?'"Noto Naskh Arabic",Cairo,sans-serif':'Cairo,system-ui,sans-serif'));
+  [['lhO','lh'],['ffO','ff'],['mwO','mw'],['thO','t']].forEach(([id,k])=>$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===set[k])));LS.set('set',set)}
+[['lhO','lh'],['ffO','ff'],['mwO','mw'],['thO','t']].forEach(([id,k])=>$(id).onclick=e=>{const b=e.target.closest('button');if(b){set[k]=b.dataset.v;applySet()}});
+$('fsM').onclick=()=>{set.fs=Math.max(14,set.fs-2);applySet()};$('fsP').onclick=()=>{set.fs=Math.min(36,set.fs+2);applySet()};
+const splitS=t=>t.match(/[^.!?؟…]+[.!?؟…]+["'»”’)]*\s*|[^.!?؟…]+$/g)||[t];
+function openBook(bk){B=bk;S=[];let h='',toc=[];
+  bk.blocks.forEach((b,bi)=>{if(b.h){toc.push([S.length,b.t]);h+=`<h2 data-s="${S.length}"><span class="s" data-s="${S.length}">${esc(b.t)}</span></h2>`;S.push(b.t);return}
+    h+='<p>'+splitS(b.t).map(x=>{const k=S.length;S.push(x.trim());return `<span class="s" data-s="${k}">${esc(x)}</span>`}).join('')+'</p>'});
+  const tx=$('rText');tx.innerHTML=h;tx.dir=bk.lang==='ar'?'rtl':'ltr';tx.lang=bk.lang;$('rTitle').textContent=bk.title;
+  $('tocL').innerHTML=toc.length?toc.map(([k,t])=>`<button data-s="${k}">${esc(t)}</button>`).join(''):'<span class="note">لا يوجد فهرس لهذا الكتاب.</span>';
+  $('reader').classList.add('on');document.body.style.overflow='hidden';applySet();voices();
+  const p=LS.get('pos',{})[bk.id];si=p?Math.min(p.i,S.length-1):0;requestAnimationFrame(()=>jump(si,false));tStart=Date.now()}
+function jump(k,mark=true){const el=$('rText').querySelector(`.s[data-s="${k}"]`);if(el)el.scrollIntoView({block:'center',behavior:'instant'});if(mark)mark1(k)}
+function mark1(k){$('rText').querySelectorAll('.s.now').forEach(x=>x.classList.remove('now'));const el=$('rText').querySelector(`.s[data-s="${k}"]`);el&&el.classList.add('now')}
+let svT;$('rScroll').addEventListener('scroll',()=>{clearTimeout(svT);svT=setTimeout(()=>{if(!B||speaking)return;const sc=$('rScroll'),mid=sc.getBoundingClientRect().top+sc.clientHeight*.3;
+  const els=$('rText').querySelectorAll('.s');let lo=0,hi=els.length-1;while(lo<hi){const m=(lo+hi)>>1;if(els[m].getBoundingClientRect().top<mid)lo=m+1;else hi=m}si=+(els[lo]?.dataset.s||0);savePos()},250)});
+function savePos(){const p=LS.get('pos',{});p[B.id]={i:si,n:S.length,t:Date.now()};LS.set('pos',p);$('rProg').style.width=(100*si/Math.max(1,S.length-1))+'%'}
+function closeR(){stopTTS();if(tStart)addMin((Date.now()-tStart)/60000);tStart=0;savePos();$('reader').classList.remove('on');document.body.style.overflow='';['pSet','pToc'].forEach(id=>$(id).classList.remove('on'));mine()}
+$('rClose').onclick=closeR;
+$('rSet').onclick=()=>{$('pToc').classList.remove('on');$('pSet').classList.toggle('on')};$('rToc').onclick=()=>{$('pSet').classList.remove('on');$('pToc').classList.toggle('on')};
+$('tocL').onclick=e=>{const b=e.target.closest('button');if(!b)return;si=+b.dataset.s;jump(si);savePos();$('pToc').classList.remove('on');if(speaking){stopTTS();speak()}};
+$('rText').onclick=e=>{const s=e.target.closest('.s');if(!s)return;['pSet','pToc'].forEach(id=>$(id).classList.remove('on'));if(speaking){si=+s.dataset.s;stopTTS();speak()}};
+document.addEventListener('keydown',e=>{if(!$('reader').classList.contains('on'))return;if(e.key==='Escape')closeR();if(e.key===' '&&e.target.tagName!=='SELECT'){e.preventDefault();$('lPlay').click()}});
+
+/* ---- القراءة بالصوت المريحة ---- */
+const syn=window.speechSynthesis;let speaking=false,sleepT=null,rate=+LS.get('rate',0.9);$('lRate').value=rate;$('lRateV').textContent=rate;
+function voices(){if(!syn||!B)return;const want=B.lang==='ar'?'ar':'en';const vs=syn.getVoices().filter(v=>v.lang.toLowerCase().startsWith(want));
+  const rank=v=>(/natural|neural|enhanced|premium|google|siri/i.test(v.name)?0:1);vs.sort((a,b)=>rank(a)-rank(b));
+  const saved=LS.get('voice_'+want,'');$('lVoice').innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}"${v.name===saved?' selected':''}>${esc(v.name.replace(/Microsoft |Google /,''))}</option>`).join(''):'<option value="">صوت الجهاز الافتراضي</option>'}
+if(syn)syn.onvoiceschanged=voices;
+$('lVoice').onchange=()=>{LS.set('voice_'+(B.lang==='ar'?'ar':'en'),$('lVoice').value);if(speaking){stopTTS();speak()}};
+$('lRate').oninput=()=>{rate=+$('lRate').value;$('lRateV').textContent=rate.toFixed(2).replace(/0$/,'');LS.set('rate',rate)};
+$('lRate').onchange=()=>{if(speaking){stopTTS();speak()}};
+function speak(){if(!syn){$('lPlay').textContent='✕';return}speaking=true;$('lPlay').textContent='❚❚';
+  const u=new SpeechSynthesisUtterance(S[si]);u.lang=B.lang==='ar'?'ar-SA':'en-US';const v=syn.getVoices().find(x=>x.name===$('lVoice').value);if(v)u.voice=v;u.rate=rate;u.pitch=.95;
+  mark1(si);jump(si,false);
+  u.onend=()=>{if(!speaking)return;savePos();if(si<S.length-1){si++;setTimeout(()=>speaking&&speak(),/[.!?؟]$/.test(S[si-1])?260:120)}else stopTTS()};
+  u.onerror=()=>{};syn.speak(u)}
+function stopTTS(){speaking=false;try{syn&&syn.cancel()}catch(e){}$('lPlay').textContent='▶'}
+$('lPlay').onclick=()=>{if(speaking){stopTTS();savePos()}else speak()};
+$('lFwd').onclick=()=>{si=Math.min(S.length-1,si+1);if(speaking){stopTTS();speak()}else{jump(si);savePos()}};
+$('lBack').onclick=()=>{si=Math.max(0,si-1);if(speaking){stopTTS();speak()}else{jump(si);savePos()}};
+$('lSleep').onchange=()=>{clearTimeout(sleepT);const m=+$('lSleep').value;if(m)sleepT=setTimeout(()=>{stopTTS();savePos();$('lSleep').value='0'},m*60000)};
+setInterval(()=>{if(tStart&&$('reader').classList.contains('on')&&document.visibilityState==='visible'){addMin((Date.now()-tStart)/60000);tStart=Date.now()}},60000);
+
+/* ---- البداية ---- */
+showGoal();enLoad('');arRender();
+const h=location.hash.slice(1);if(['en','ar','mine'].includes(h))go(h);
+}
+</script>
+</body>
+</html>
