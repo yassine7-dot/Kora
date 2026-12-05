@@ -74,11 +74,12 @@ input[type=search]{flex:1;min-width:200px;background:var(--card);border:1px soli
   <form class="row" id="sForm" style="margin-bottom:10px"><input type="search" id="sQ" placeholder="ابحث عن كتاب أو كاتب: Dickens, Sherlock, Austen…" enterkeyhint="search"><button class="btn">بحث</button></form>
   <div class="row" id="cats" style="margin-bottom:6px"></div>
   <div id="enShelf"></div>
-  <p class="note">آلاف الكتب الكلاسيكية المجانية (ملكية عامة) من Project Gutenberg.</p>
+  <p class="note">روائع الأدب العالمي (ملكية عامة) من Project Gutenberg، محمّلة داخل التطبيق.</p>
 </section>
 <section class="view" id="v-ar">
-  <p class="note" style="margin-top:0">مكتبة هنداوي تقدّم آلاف الكتب العربية مجانًا. اختر كتابًا، حمّله من موقع هنداوي بصيغة EPUB، ثم افتحه هنا من «كتبي» لتقرأه في القارئ المريح.</p>
+  <div class="row" id="arCats" style="margin-bottom:6px"></div>
   <div id="arShelf"></div>
+  <p class="note">كتب عربية مجانية من مؤسسة هنداوي، محمّلة داخل التطبيق.</p>
 </section>
 <section class="view" id="v-mine">
   <label class="imp" id="drop"><b style="display:block;font-size:18px">＋ افتح كتابًا من جهازك</b><span class="note">EPUB · PDF · TXT — يبقى محفوظًا في هذا المتصفح</span><input type="file" id="file" accept=".epub,.pdf,.txt,application/epub+zip,application/pdf,text/plain" hidden></label>
@@ -171,33 +172,29 @@ function showGoal(){const st=LS.get('time',{});$('gToday').textContent=Math.floo
   while(true){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if((st[k]||0)>=1){n++;d.setDate(d.getDate()-1)}else break}$('gStreak').textContent=n}
 
 /* ---- التبويبات ---- */
-function go(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='mine')mine();if(v==='ar')arRender();history.replaceState(null,'','#'+v)}
+function go(v){document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));if(v==='mine')mine();if(v==='ar')arRender();if(v==='en')enRender();history.replaceState(null,'','#'+v)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
 
-/* ---- المكتبة الإنجليزية (Gutendex) ---- */
-const CATS=[['popular','الأكثر قراءة',''],['adv','مغامرات','topic=adventure'],['mys','بوليسي','topic=detective'],['love','حب','topic=love'],['sci','خيال علمي','topic=science fiction'],['kids','أطفال','topic=children'],['phil','فلسفة','topic=philosophy']];
-$('cats').innerHTML=CATS.map((c,i)=>`<button class="btn ${i?'l':''}" data-c="${i}">${c[1]}</button>`).join('');
-$('cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;document.querySelectorAll('#cats button').forEach(x=>x.classList.toggle('l',x!==b));enLoad(CATS[+b.dataset.c][2])};
-$('sForm').onsubmit=e=>{e.preventDefault();const q=$('sQ').value.trim();if(q)enLoad('search='+encodeURIComponent(q))};
-let EN=[];
-async function enLoad(q){$('enShelf').innerHTML='<div class="msg">جارٍ التحميل…</div>';
-  try{const r=await fetch('https://gutendex.com/books/?languages=en&'+(q||'sort=popular'));const d=await r.json();EN=d.results||[];
-    if(!EN.length){$('enShelf').innerHTML='<div class="msg">ما لقينا حتى كتاب. جرّب كلمة أخرى.</div>';return}
-    $('enShelf').innerHTML=shelf(EN.map((b,i)=>{const a=(b.authors[0]||{}).name||'';const id='g'+b.id;return `<button class="bk" data-i="${i}">${cover(b.title,a.split(',').reverse().join(' ').trim(),id)}<span class="m">${esc(a.split(',')[0])} · ${prog(id)?prog(id)+'%':'جديد'}</span></button>`}))}
-  catch(e){$('enShelf').innerHTML='<div class="msg">تعذّر الاتصال بالمكتبة. تحقق من الإنترنت.<br><span class="note">ملاحظة: داخل صفحات Claude تُمنع الاتصالات الخارجية؛ افتح التطبيق من رابط GitHub Pages.</span></div>'}}
-$('enShelf').onclick=async e=>{const b=e.target.closest('.bk');if(!b)return;const g=EN[+b.dataset.i];const id='g'+g.id;
-  const have=await dbGet(id);if(have)return openBook(have);
-  const f=g.formats;const u=f['text/plain; charset=utf-8']||f['text/plain; charset=us-ascii']||f['text/plain'];
-  $('enShelf').insertAdjacentHTML('afterbegin','<div class="msg" id="enL">جارٍ تحميل الكتاب…</div>');
-  try{const r=await fetch(u.replace('http://','https://'));let t=await r.text();
-    const s=t.search(/\*\*\* ?START OF (THE|THIS) PROJECT GUTENBERG[^\n]*\n/i);if(s>=0)t=t.slice(t.indexOf('\n',s)+1);const en=t.search(/\*\*\* ?END OF (THE|THIS) PROJECT GUTENBERG/i);if(en>0)t=t.slice(0,en);
-    const bk={id,title:g.title,author:((g.authors[0]||{}).name||''),lang:'en',blocks:txtBlocks(t),added:Date.now()};await dbPut(bk);$('enL')?.remove();openBook(bk)}
-  catch(er){$('enL').innerHTML=`تعذّر تحميل النص مباشرة. <a href="https://www.gutenberg.org/ebooks/${g.id}" target="_blank" rel="noopener">حمّله من Gutenberg</a> بصيغة EPUB ثم افتحه من «كتبي».`}};
-
-/* ---- مكتبة هنداوي (قائمة مختارة) ---- */
-const AR=[['الأيام','طه حسين'],['النظرات','مصطفى لطفي المنفلوطي'],['العبرات','مصطفى لطفي المنفلوطي'],['النبي','جبران خليل جبران'],['الأجنحة المتكسرة','جبران خليل جبران'],['عبقرية محمد','عباس محمود العقاد'],['عبقرية عمر','عباس محمود العقاد'],['حديث عيسى بن هشام','محمد المويلحي'],['زينب','محمد حسين هيكل'],['مقدمة ابن خلدون','ابن خلدون'],['كليلة ودمنة','ابن المقفع'],['رحلة ابن بطوطة','ابن بطوطة'],['البخلاء','الجاحظ'],['حي بن يقظان','ابن طفيل'],['ماجدولين','مصطفى لطفي المنفلوطي'],['دعاء الكروان','طه حسين']];
-function arRender(){$('arShelf').innerHTML=shelf(AR.map(([t,a])=>`<a class="bk" href="https://www.hindawi.org/search/keyword/${encodeURIComponent(t)}/" target="_blank" rel="noopener">${cover(t,a,'x')}<span class="m">${esc(a)} · حمّل من هنداوي ↗</span></a>`))+
-  `<div class="dl"><b>كيف أقرأ كتاب هنداوي هنا؟</b><span class="note">١) افتح الكتاب في موقع هنداوي ٢) اضغط «تحميل» واختر EPUB ٣) ارجع لـ«كتبي» واضغط «افتح كتابًا من جهازك». يُحفظ الكتاب ومكانك فيه.</span><a href="https://www.hindawi.org/books/" target="_blank" rel="noopener">تصفّح كل كتب هنداوي ↗</a></div>`}
+/* ---- المكتبة (الكتب داخل التطبيق: catalog.json) ---- */
+const CAT_EN=[['','الكل'],['popular','الأكثر قراءة'],['mystery','بوليسي'],['adventure','مغامرات'],['romance','حب'],['scifi','خيال علمي'],['kids','أطفال'],['philosophy','فلسفة']];
+const CAT_AR=[['','الكل'],['riwaya','روايات'],['adab','أدب ومقالات'],['tarikh','تاريخ وسير'],['fikr','فكر'],['turath','تراث']];
+let CAT=null,fEn={c:'',q:''},fAr={c:''};
+async function loadCat(){if(CAT)return CAT;try{CAT=await (await fetch('catalog.json',{cache:'no-cache'})).json()}catch(e){CAT=[]}return CAT}
+function chips(el,list,cur,on){el.innerHTML=list.map(([k,l])=>`<button class="btn ${k===cur?'':'l'}" data-c="${k}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(b)on(b.dataset.c)}}
+function bookBtn(b){return `<button class="bk" data-id="${esc(b.id)}">${cover(b.title,b.author,b.id)}<span class="m">${esc(b.author)} · ${prog(b.id)?prog(b.id)+'%':'جديد'}</span></button>`}
+async function enRender(){chips($('cats'),CAT_EN,fEn.c,c=>{fEn.c=c;enRender()});const all=(await loadCat()).filter(b=>b.lang==='en');
+  if(!all.length){$('enShelf').innerHTML='<div class="msg">المكتبة كتتحمّل لأول مرة… رجع من بعد شوية.</div>';return}
+  const q=fEn.q.toLowerCase();const l=all.filter(b=>(!fEn.c||b.cat===fEn.c)&&(!q||(b.title+' '+b.author).toLowerCase().includes(q)));
+  $('enShelf').innerHTML=l.length?shelf(l.map(bookBtn)):'<div class="msg">ما لقينا حتى كتاب.</div>'}
+$('sForm').onsubmit=e=>{e.preventDefault();fEn.q=$('sQ').value.trim();enRender()};$('sQ').oninput=()=>{fEn.q=$('sQ').value.trim();enRender()};
+async function arRender(){const el=$('arCats');chips(el,CAT_AR,fAr.c,c=>{fAr.c=c;arRender()});const all=(await loadCat()).filter(b=>b.lang==='ar');
+  const l=all.filter(b=>!fAr.c||b.cat===fAr.c);$('arShelf').innerHTML=all.length?(l.length?shelf(l.map(bookBtn)):'<div class="msg">لا كتب في هذا التصنيف بعد.</div>'):'<div class="msg">المكتبة العربية كتتحمّل لأول مرة… رجع من بعد شوية.</div>'}
+async function openCat(id){const have=await dbGet(id);if(have)return openBook(have);const b=(await loadCat()).find(x=>x.id===id);if(!b)return;
+  const box=b.lang==='ar'?$('arShelf'):$('enShelf');box.insertAdjacentHTML('afterbegin','<div class="msg" id="ldg">جارٍ فتح الكتاب…</div>');
+  try{const r=await fetch(b.file);if(!r.ok)throw 0;const ext=b.file.split('.').pop();const p=await parseBook(ext==='txt'?await r.text():await r.arrayBuffer(),ext);
+    const bk={id:b.id,title:b.title,author:b.author,lang:b.lang,blocks:p.blocks,src:b.src,added:Date.now()};await dbPut(bk);$('ldg')?.remove();openBook(bk)}
+  catch(e){const l=$('ldg');if(l)l.textContent='تعذّر فتح الكتاب. تحقق من الإنترنت وأعد المحاولة.'}}
+['enShelf','arShelf'].forEach(id=>$(id).onclick=e=>{const b=e.target.closest('.bk');if(b)openCat(b.dataset.id)});
 
 /* ---- كتبي + الاستيراد ---- */
 async function mine(){const all=(await dbAll()).sort((a,b)=>(LS.get('pos',{})[b.id]?.t||b.added)-(LS.get('pos',{})[a.id]?.t||a.added));
@@ -207,19 +204,20 @@ $('file').onchange=e=>{const f=e.target.files[0];if(f)importFile(f);e.target.val
 const drop=$('drop');['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('drag')}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('drag')));drop.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&importFile(f)});
 function txtBlocks(t){return t.replace(/\r/g,'').split(/\n\s*\n+/).map(p=>p.replace(/\s*\n\s*/g,' ').trim()).filter(Boolean).map(p=>{const h=p.length<70&&/^(chapter|book|part|الفصل|الباب|الجزء|[IVXLC]+\.?$)/i.test(p);return {h:h?2:0,t:p}})}
 const isAr=s=>(s.match(/[\u0600-\u06FF]/g)||[]).length>(s.match(/[A-Za-z]/g)||[]).length;
-async function importFile(f){$('mineShelf').innerHTML='<div class="msg">جارٍ فتح الكتاب…</div>';
-  try{let blocks=[],title=f.name.replace(/\.[^.]+$/,''),author='';const ext=f.name.split('.').pop().toLowerCase();
-    if(ext==='txt')blocks=txtBlocks(await f.text());
-    else if(ext==='pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t='';
+async function parseBook(data,ext){let blocks=[],title='',author='';
+    if(ext==='txt')blocks=txtBlocks(data);
+    else if(ext==='pdf'){pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';const pdf=await pdfjsLib.getDocument({data}).promise;let t='';
       for(let i=1;i<=pdf.numPages;i++){const c=await (await pdf.getPage(i)).getTextContent();let last=null;c.items.forEach(it=>{if(last!==null&&Math.abs(it.transform[5]-last)>(it.height||10)*1.6)t+='\n\n';else if(last!==null&&Math.abs(it.transform[5]-last)>1)t+=' ';t+=it.str;last=it.transform[5]});t+='\n\n'}
       blocks=txtBlocks(t)}
-    else{const z=await JSZip.loadAsync(await f.arrayBuffer());const cont=await z.file('META-INF/container.xml').async('text');const opfPath=cont.match(/full-path="([^"]+)"/)[1];const base=opfPath.includes('/')?opfPath.replace(/[^/]+$/,''):'';
-      const opf=new DOMParser().parseFromString(await z.file(opfPath).async('text'),'application/xml');title=opf.querySelector('title')?.textContent||title;author=opf.querySelector('creator')?.textContent||'';
+    else{const z=await JSZip.loadAsync(data);const cont=await z.file('META-INF/container.xml').async('text');const opfPath=cont.match(/full-path="([^"]+)"/)[1];const base=opfPath.includes('/')?opfPath.replace(/[^/]+$/,''):'';
+      const opf=new DOMParser().parseFromString(await z.file(opfPath).async('text'),'application/xml');title=opf.querySelector('title')?.textContent||'';author=opf.querySelector('creator')?.textContent||'';
       const man={};opf.querySelectorAll('manifest item').forEach(i=>man[i.getAttribute('id')]=i.getAttribute('href'));
       for(const r of opf.querySelectorAll('spine itemref')){const href=man[r.getAttribute('idref')];if(!href)continue;const zf=z.file(decodeURIComponent(base+href))||z.file(base+href);if(!zf)continue;
         const doc=new DOMParser().parseFromString(await zf.async('text'),'text/html');doc.querySelectorAll('script,style').forEach(x=>x.remove());
         if(!doc.body)continue;const els=doc.body.querySelectorAll('h1,h2,h3,p,li,blockquote');if(els.length)els.forEach(el=>{const t=el.textContent.replace(/\s+/g,' ').trim();if(t)blocks.push({h:/^H[123]$/.test(el.tagName)?2:0,t})});else blocks.push(...txtBlocks(doc.body.innerText||doc.body.textContent||''))}}
-    if(!blocks.length)throw new Error('empty');
+    if(!blocks.length)throw new Error('empty');return {blocks,title,author}}
+async function importFile(f){$('mineShelf').innerHTML='<div class="msg">جارٍ فتح الكتاب…</div>';
+  try{const ext=f.name.split('.').pop().toLowerCase();const p=await parseBook(ext==='txt'?await f.text():await f.arrayBuffer(),ext);const blocks=p.blocks,title=p.title||f.name.replace(/\.[^.]+$/,''),author=p.author;
     const bk={id:'u'+hash(title+f.size),title,author,lang:isAr(blocks.slice(0,30).map(b=>b.t).join(' '))?'ar':'en',blocks,added:Date.now()};await dbPut(bk);openBook(bk)}
   catch(er){$('mineShelf').innerHTML='<div class="msg">تعذّر فتح هذا الملف. جرّب EPUB أو TXT. (ملفات PDF المصوّرة لا تحتوي نصًا)</div>'}}
 
@@ -272,7 +270,7 @@ $('lSleep').onchange=()=>{clearTimeout(sleepT);const m=+$('lSleep').value;if(m)s
 setInterval(()=>{if(tStart&&$('reader').classList.contains('on')&&document.visibilityState==='visible'){addMin((Date.now()-tStart)/60000);tStart=Date.now()}},60000);
 
 /* ---- البداية ---- */
-showGoal();enLoad('');arRender();
+showGoal();enRender();arRender();
 const h=location.hash.slice(1);if(['en','ar','mine'].includes(h))go(h);
 }
 </script>
