@@ -48,15 +48,15 @@ async function arabic() {
     if (prev && fs.existsSync(path.join(__dirname, prev.file))) { cat.push({ ...prev, cat: b.c }); continue; }
     try {
       const sr = await (await get(`https://www.hindawi.org/search/keyword/${encodeURIComponent(b.t)}/`)).text();
-      const ids = [...sr.matchAll(/href="\/books\/(\d+)\/"/g)].map(m => m[1]);
-      if (!ids.length) { console.log('ar not found', b.t); continue; }
+      const ids = [...new Set([...sr.matchAll(/\/books\/(\d{4,})/g)].map(m => m[1]))];
+      if (!ids.length) { console.log('ar not found', b.t, sr.length, sr.slice(0, 300).replace(/\s+/g, ' ')); continue; }
       let done = false;
       for (const bid of ids.slice(0, 4)) {
         const page = await (await get(`https://www.hindawi.org/books/${bid}/`)).text();
         const title = (page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]?.replace(/<[^>]+>/g, '').trim() || '';
-        if (title && !title.includes(b.t) && !b.t.includes(title)) continue;
-        const ep = (page.match(/href="([^"]+\.epub)"/i) || [])[1];
-        if (!ep) continue;
+        if (!page.includes(b.t)) continue;
+        const ep = (page.match(/["'](https?:\/\/[^"']+\.epub|\/[^"']+\.epub)["']/i) || [])[1];
+        if (!ep) { console.log('no epub link on', bid, [...page.matchAll(/href="([^"]*(download|epub|pdf)[^"]*)"/gi)].slice(0,5).map(m=>m[1]).join(' ')); continue; }
         const url = ep.startsWith('http') ? ep : 'https://www.hindawi.org' + ep;
         const r = await get(url, 120000); if (!r.ok) continue;
         const buf = Buffer.from(await r.arrayBuffer());
@@ -73,7 +73,7 @@ async function arabic() {
 
 (async () => {
   await arabic();
-  await english();
+  if (!process.env.AR_ONLY) await english(); else cat.push(...old.filter(b => b.lang === 'en'));
   fs.writeFileSync(OUT, JSON.stringify(cat, null, 0));
   console.log('books:', cat.filter(b => b.lang === 'ar').length, 'ar,', cat.filter(b => b.lang === 'en').length, 'en');
 })();
