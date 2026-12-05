@@ -42,31 +42,33 @@ async function english() {
   }
 }
 
+const { execSync } = require('child_process');
+const nrm = t => String(t || '').replace(/[ً-ٟـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+function epubTitle(f) { try { const x = execSync(`unzip -p "${f}" '*.opf'`, { maxBuffer: 1e7 }).toString(); return ((x.match(/<dc:title[^>]*>([\s\S]*?)<\/dc:title>/) || [])[1] || '').trim(); } catch (e) { return ''; } }
 async function arabic() {
+  // نحيدو الكتب العربية القديمة اللي ما تأكدناش من العنوان ديالها
+  for (const o of old) if (o.lang === 'ar' && !o.ok) { try { fs.unlinkSync(path.join(__dirname, o.file)); } catch (e) {} }
   for (const b of AR) {
-    const prev = [...have.values()].find(x => x.lang === 'ar' && x.title === b.t);
-    if (prev && fs.existsSync(path.join(__dirname, prev.file))) { cat.push({ ...prev, cat: b.c }); continue; }
+    const prev = old.find(x => x.lang === 'ar' && x.ok && x.title === b.t);
+    if (prev && fs.existsSync(path.join(__dirname, prev.file))) { cat.push({ ...prev, author: b.a, cat: b.c }); continue; }
     try {
       const sr = await (await get(`https://www.hindawi.org/search/keyword/${encodeURIComponent(b.t)}/`)).text();
       const ids = [...new Set([...sr.matchAll(/\/books\/(\d{4,})/g)].map(m => m[1]))];
-      if (!ids.length) { console.log('ar not found', b.t, sr.length, sr.slice(0, 300).replace(/\s+/g, ' ')); continue; }
       let done = false;
-      for (const bid of ids.slice(0, 4)) {
+      for (const bid of ids.slice(0, 10)) {
         const page = await (await get(`https://www.hindawi.org/books/${bid}/`)).text();
-        const title = (page.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]?.replace(/<[^>]+>/g, '').trim() || '';
-        if (!page.includes(b.t)) continue;
         const ep = (page.match(/["'](https?:\/\/[^"']+\.epub|\/[^"']+\.epub)["']/i) || [])[1];
-        if (!ep) { console.log('no epub link on', bid, [...page.matchAll(/href="([^"]*(download|epub|pdf)[^"]*)"/gi)].slice(0,5).map(m=>m[1]).join(' ')); continue; }
-        const url = ep.startsWith('http') ? ep : 'https://www.hindawi.org' + ep;
-        const r = await get(url, 120000); if (!r.ok) continue;
-        const buf = Buffer.from(await r.arrayBuffer());
-        const id = 'h' + bid, file = `books/${id}.epub`;
-        fs.writeFileSync(path.join(__dirname, file), buf);
-        cat.push({ id, title: b.t, author: b.a, lang: 'ar', cat: b.c, file, src: 'مؤسسة هنداوي', url: `https://www.hindawi.org/books/${bid}/`, size: buf.length });
-        done = true; break;
+        if (!ep) continue;
+        const r = await get(ep.startsWith('http') ? ep : 'https://www.hindawi.org' + ep, 120000); if (!r.ok) continue;
+        const id = 'h' + bid, file = `books/${id}.epub`, fp = path.join(__dirname, file);
+        fs.writeFileSync(fp, Buffer.from(await r.arrayBuffer()));
+        const real = epubTitle(fp);
+        if (nrm(real) !== nrm(b.t)) { console.log('  skip', bid, real); fs.unlinkSync(fp); await sleep(300); continue; }
+        cat.push({ id, title: b.t, author: b.a, lang: 'ar', cat: b.c, file, src: 'مؤسسة هنداوي', url: `https://www.hindawi.org/books/${bid}/`, size: fs.statSync(fp).size, ok: 1 });
+        console.log('ar ok', b.t, bid); done = true; break;
       }
-      if (!done) console.log('ar no epub', b.t);
-      await sleep(800);
+      if (!done) console.log('ar NOT FOUND', b.t);
+      await sleep(600);
     } catch (e) { console.log('ar fail', b.t, e.message); }
   }
 }
