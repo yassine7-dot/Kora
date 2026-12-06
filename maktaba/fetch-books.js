@@ -19,7 +19,7 @@ const AUDD = path.join(__dirname, 'audio'); fs.mkdirSync(AUDD, { recursive: true
 async function librivox(e, gid) {
   const mf = path.join(AUDD, e.id + '.json');
   if (fs.existsSync(mf)) { const m = JSON.parse(fs.readFileSync(mf, 'utf8')); if (m.chapters && m.chapters.length) e.audio = 1; return; }
-  if (old.find(o => o.id === e.id && o.lvChecked)) { e.lvChecked = 1; return; }
+  if (old.find(o => o.id === e.id && o.lvChecked && !o.audio)) { e.lvChecked = 1; return; }
   e.lvChecked = 1;
   const t = e.title.split(/[;:]/)[0].trim();
   try {
