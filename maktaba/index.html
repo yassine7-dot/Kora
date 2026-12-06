@@ -279,7 +279,7 @@ h2.sec button{margin-inline-start:auto;border:0;background:none;color:var(--ambe
     <div class="tl"><span id="apCur">0:00</span><input type="range" id="apSeek" min="0" max="1000" value="0"><span id="apDur">0:00</span></div>
     <div class="ctl"><button id="apF" aria-label="تقديم 30 ثانية">+30</button><button class="big" id="apP" aria-label="تشغيل"><svg viewBox="0 0 24 24" id="apIco"><path d="M8 5v14l11-7z"/></svg></button><button id="apB" aria-label="رجوع 15 ثانية">−15</button></div>
     <div class="apx"><button id="apSpd">1×</button><select id="apSleep"><option value="0">⏾ بدون مؤقت</option><option value="15">⏾ 15 دقيقة</option><option value="30">⏾ 30 دقيقة</option><option value="60">⏾ ساعة</option><option value="ch">⏾ نهاية الفصل</option></select></div>
-    <div class="chl" id="apL"></div><p class="apn">صوت مولَّد بمحرك Piper المفتوح المصدر</p></div>
+    <div class="chl" id="apL"></div><p class="apn" id="apNote"></p></div>
   <audio id="au" preload="metadata"></audio></div>
 <div class="toast" id="toast"></div>
 
@@ -362,10 +362,10 @@ document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g
 /* ---- ورقة الكتاب ---- */
 async function findB(id){return (await dbGet(id))||(await loadCat()).find(x=>x.id===id)}
 async function sheet(id){const b=await findB(id);if(!b)return;const pr=prog(id),own=id.startsWith('u');
-  $('sheetBody').innerHTML=`<div class="bd">${coverH(b)}<div><h3 ${b.lang==='en'?'dir="ltr"':''}>${esc(b.title)}</h3><p class="a">${esc(b.author||'')}</p><div class="meta"><span>${b.lang==='ar'?'العربية':'English'}</span><span>⏱ ${fmtMin(estMin(b))}</span>${pr?`<span>قرأت ${toArN(pr)}٪</span>`:''}</div></div></div>
+  $('sheetBody').innerHTML=`<div class="bd">${coverH(b)}<div><h3 ${b.lang==='en'?'dir="ltr"':''}>${esc(b.title)}</h3><p class="a">${esc(b.author||'')}</p><div class="meta"><span>${b.lang==='ar'?'العربية':'English'}</span><span>⏱ ${fmtMin(estMin(b))}</span>${b.audio?'<span>🎧 كتاب مسموع</span>':''}${pr?`<span>قرأت ${toArN(pr)}٪</span>`:''}</div></div></div>
   ${b.desc?`<p class="desc" ${b.lang==='en'?'dir="ltr"':''}>${esc(b.desc.length>420?b.desc.slice(0,420)+'…':b.desc)}</p>`:''}<div class="acts"><button class="cta" data-open="${esc(id)}">${pr?'▶ تابع القراءة':'📖 اقرأ الآن'}</button><button class="cta ghost" style="background:var(--bg2);color:var(--ink)" data-listen="${esc(id)}">🎧 استمع</button></div>
   ${own?`<p class="src"><button class="cta ghost" style="background:none;color:var(--mut);min-height:36px;padding:4px" id="delB">حذف من رفّي</button></p>`:`<p class="src">المصدر: ${b.url?`<a href="${esc(b.url)}" target="_blank" rel="noopener">${esc(b.src||'')}</a>`:esc(b.src||'')}</p>`}`;
-  $('scrim').classList.add('on');$('sheet').classList.add('on');if(b.lang==='ar')audioOf(id).then(m=>{if(m&&m.chapters.length){const ls=$('sheetBody').querySelector('[data-listen]');if(ls){ls.outerHTML=`<button class="cta ghost" style="background:var(--bg2);color:var(--ink)" data-audio="${esc(id)}">🎧 الكتاب المسموع</button>`}}});const d=$('delB');if(d)d.onclick=async()=>{await dbDel(id);closeSheet();mine();toast('حُذف الكتاب')}}
+  $('scrim').classList.add('on');$('sheet').classList.add('on');audioOf(id).then(m=>{if(m&&m.chapters.length){const ls=$('sheetBody').querySelector('[data-listen]');if(ls){ls.outerHTML=`<button class="cta ghost" style="background:var(--bg2);color:var(--ink)" data-audio="${esc(id)}">🎧 الكتاب المسموع</button>`}}});const d=$('delB');if(d)d.onclick=async()=>{await dbDel(id);closeSheet();mine();toast('حُذف الكتاب')}}
 function closeSheet(){$('scrim').classList.remove('on');$('sheet').classList.remove('on')}
 $('scrim').onclick=closeSheet;
 let sy=0;$('sheet').addEventListener('touchstart',e=>{sy=e.touches[0].clientY},{passive:true});$('sheet').addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-sy>90&&$('sheet').scrollTop<=0)closeSheet()});
@@ -471,10 +471,10 @@ let AP=null,apSleepT=null;const au=$('au'),APS=[0.8,0.9,1,1.1,1.25,1.5];let apRa
 const fmtT=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0')};
 async function openAudio(id){closeSheet();const b=await findB(id),m=await audioOf(id);if(!b||!m||!m.chapters.length)return;
   const ap=LS.get('ap',{})[id]||{c:0,t:0};AP={b,m,c:Math.min(ap.c,m.chapters.length-1)};
-  $('apBg').src=b.cover||'';$('apCv').innerHTML=coverH(b);$('apT').textContent=b.title;
+  $('apBg').src=b.cover||'';$('apCv').innerHTML=coverH(b);$('apT').textContent=b.title;$('apNote').textContent=m.human?'قراءة بشرية من متطوعي LibriVox · ملكية عامة':'';
   $('apL').innerHTML=m.chapters.map((c,i)=>`<button data-i="${i}"><b>${toArN(c.n)}</b>${esc(c.title)}<span>${fmtT(c.dur)}</span></button>`).join('')+(m.total>m.chapters.length?`<p class="apn">${toArN(m.chapters.length)} من ${toArN(m.total)} فصول جاهزة حاليًا</p>`:'');
   $('ap').classList.add('on');document.body.style.overflow='hidden';loadCh(AP.c,ap.t,false)}
-function loadCh(i,t=0,play=true){const c=AP.m.chapters[i];AP.c=i;au.src=REL+'audio-'+AP.b.id+'/'+c.file;au.playbackRate=apRate;$('apCh').textContent=c.title;
+function loadCh(i,t=0,play=true){const c=AP.m.chapters[i];AP.c=i;au.src=c.url||REL+'audio-'+AP.b.id+'/'+c.file;au.playbackRate=apRate;$('apCh').textContent=c.title+(c.reader?' · بصوت '+c.reader:'');
   $('apL').querySelectorAll('button').forEach(x=>x.classList.toggle('cur',+x.dataset.i===i));
   au.onloadedmetadata=()=>{if(t)au.currentTime=t;au.playbackRate=apRate};if(play)au.play().catch(()=>{});
   if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:c.title,artist:AP.b.author,album:AP.b.title,artwork:AP.b.cover?[{src:new URL(AP.b.cover,location.href).href,sizes:'420x630',type:'image/jpeg'}]:[]});

@@ -14,6 +14,28 @@ const EN_TOPICS = [['', 'popular', 4], ['detective', 'mystery', 1], ['adventure'
 const AR = (fs.existsSync(path.join(__dirname, 'books.txt')) ? fs.readFileSync(path.join(__dirname, 'books.txt'), 'utf8') : '')
   .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#')).map(l => { const [t, a, c] = l.split('|').map(x => (x || '').trim()); return { t, a, c: c || 'adab' }; });
 
+// LibriVox: كتب مسموعة بأصوات بشرية (متطوعين)، ملكية عامة
+const AUDD = path.join(__dirname, 'audio'); fs.mkdirSync(AUDD, { recursive: true });
+async function librivox(e, gid) {
+  const mf = path.join(AUDD, e.id + '.json');
+  if (fs.existsSync(mf)) { const m = JSON.parse(fs.readFileSync(mf, 'utf8')); if (m.chapters && m.chapters.length) e.audio = 1; return; }
+  if (old.find(o => o.id === e.id && o.lvChecked)) { e.lvChecked = 1; return; }
+  e.lvChecked = 1;
+  const t = e.title.split(/[;:]/)[0].trim();
+  try {
+    const d = await (await get(`https://librivox.org/api/feed/audiobooks/?title=${encodeURIComponent('^' + t)}&format=json&extended=1`)).json();
+    const list = (d.books || []).filter(b => (b.language || '').toLowerCase() === 'english');
+    const pick = list.find(b => String(b.url_text_source || '').match(new RegExp(`/(ebooks|etext)/${gid}\\b`))) ||
+                 list.find(b => (b.authors || []).some(a => e.author.toLowerCase().includes(String(a.last_name || '').toLowerCase())) && !/abridg|dramatic/i.test(b.title));
+    if (!pick || !pick.sections || !pick.sections.length) return;
+    const chapters = pick.sections.map((x, i) => ({ n: i + 1, title: x.title || `Chapter ${i + 1}`, url: String(x.listen_url || '').replace(/^http:/, 'https:'), dur: +x.playtime || 0, reader: ((x.readers || [])[0] || {}).display_name || '' })).filter(c => c.url);
+    if (!chapters.length) return;
+    fs.writeFileSync(mf, JSON.stringify({ id: e.id, voice: 'LibriVox · قراءة بشرية', human: 1, total: chapters.length, chapters, src: pick.url_librivox }));
+    e.audio = 1;
+  } catch (er) { console.log('librivox fail', e.id, er.message); }
+  await sleep(300);
+}
+
 async function english() {
   const seen = new Set();
   for (const [topic, tag, pages] of EN_TOPICS) {
@@ -41,6 +63,7 @@ async function english() {
         const cf = path.join(DIR, 'covers', id + '.jpg');
         if (!fs.existsSync(cf)) { try { const r = await get(`https://www.gutenberg.org/cache/epub/${b.id}/pg${b.id}.cover.medium.jpg`); if (r.ok) { const tmp = '/tmp/' + id + '.jpg'; fs.writeFileSync(tmp, Buffer.from(await r.arrayBuffer())); shrink(tmp, cf); } } catch (e) {} }
         if (fs.existsSync(cf)) entry.cover = 'books/covers/' + id + '.jpg';
+        await librivox(entry, b.id);
         cat.push(entry);
       }
     }
