@@ -1,0 +1,41 @@
+name: Arabic audiobooks
+on:
+  workflow_dispatch:
+    inputs:
+      book: {description: 'Book id (e.g. h12345678)', required: true}
+      chapters: {description: 'How many chapters', default: '2'}
+  push:
+    paths: ['maktaba/audio/queue.txt']
+permissions:
+  contents: write
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Install Piper and the Arabic voice
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q piper-tts
+          curl -sSL -o ar_JO-kareem-medium.onnx https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx
+          curl -sSL -o ar_JO-kareem-medium.onnx.json https://huggingface.co/rhasspy/piper-voices/resolve/main/ar/ar_JO/kareem/medium/ar_JO-kareem-medium.onnx.json
+      - name: Make audio
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -n "${{ github.event.inputs.book }}" ]; then echo "${{ github.event.inputs.book }} ${{ github.event.inputs.chapters }}" > /tmp/jobs; else grep -v '^#' maktaba/audio/queue.txt | grep . > /tmp/jobs || true; fi
+          while read -r BID N; do
+            [ -z "$BID" ] && continue
+            python maktaba/audio/make_audio.py "$BID" "${N:-2}"
+            gh release view "audio-$BID" >/dev/null 2>&1 || gh release create "audio-$BID" --title "Audio $BID" --notes "Arabic audiobook (Piper TTS)" --latest=false
+            [ -s /tmp/aud/new.txt ] && xargs -a /tmp/aud/new.txt gh release upload "audio-$BID" --clobber
+          done < /tmp/jobs
+      - name: Save manifests
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add maktaba/audio/*.json
+          git diff --cached --quiet || (git commit -m "Audiobooks [skip ci]" && git pull --rebase -q && git push)
